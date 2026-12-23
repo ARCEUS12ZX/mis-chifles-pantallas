@@ -32,8 +32,8 @@ header button{background:#22280f;color:#fff;padding:0 20px;min-height:44px}
 main{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:none}
 #v{min-height:100%;height:100%;display:flex;flex-direction:column;gap:clamp(8px,1.5vh,16px);padding-block:clamp(8px,1.5vh,18px)}
 nav{flex:none;background:var(--bg);border-top:2px solid var(--line);padding:6px 0}
-nav .w{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-nav button{min-height:clamp(48px,7.5vh,66px);font-size:21px}
+nav .w{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+nav button{min-height:clamp(48px,7.5vh,66px);font-size:clamp(17px,5vw,21px);padding:0}
 nav button[aria-current=page]{background:var(--ink);color:var(--bg)}
 </style>
 <header><div class="w"><h1>Mis Chifles</h1><button id="volver" hidden>Volver</button></div></header>
@@ -57,6 +57,13 @@ nav button[aria-current=page]{background:var(--ink);color:var(--bg)}
 .queda.crece{flex:1 1 0;display:flex;flex-direction:column;justify-content:center}
 .queda p{margin:0;line-height:1.2}.queda .big{font-size:clamp(32px,min(12vw,6.5vh),68px);color:var(--gana)}.queda .big.menos{color:var(--rojo)}
 .queda small{color:var(--soft);font-size:16px;line-height:1.25}
+.toca{border-radius:18px;background:var(--card);text-align:left;padding:clamp(8px,1.4vh,16px) 14px;font-size:17px;line-height:1.25;min-height:0;color:var(--ink)}.toca:disabled{opacity:1}
+.toca small{text-decoration:underline;text-underline-offset:3px}
+.separa{flex:none;margin:0;background:var(--sol);color:#22280f;border-radius:16px;padding:9px 14px;font-size:17px;line-height:1.2;text-align:center}
+.alcancia{flex:none;width:100%;background:var(--card);border-radius:22px;padding:clamp(8px,1.5vh,18px) 16px;text-align:left;font-size:18px;line-height:1.2;color:var(--ink)}
+.alcancia .big{display:block;font-size:clamp(34px,min(11vw,6.4vh),60px);line-height:1.05;color:var(--gana)}.alcancia .menos{color:var(--rojo)}
+.meta{display:block;height:clamp(14px,2.4vh,22px);border-radius:11px;background:var(--line);overflow:hidden;margin:6px 0}.meta i{display:block;height:100%;background:var(--verde);border-radius:11px}
+.par{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}.par .ver{font-size:17px}
 .semana{flex:none;display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 .semana button{min-height:clamp(52px,8.6vh,76px);padding:2px 0 8px;background:var(--card);border-radius:15px;font-size:14px;line-height:1.1;position:relative;color:var(--soft)}
 .semana b{display:block;font:800 clamp(21px,3.4vh,28px)/1.1 "Baloo 2",sans-serif;color:var(--ink)}
@@ -114,7 +121,7 @@ label.nota{display:block;margin-bottom:10px;font-size:17px}.nota input{width:100
 <main><div class="w" id="v"><p class="vacio">Abriendo tus cuentas…</p></div></main>
 <div id="nueva" role="dialog" aria-modal="true" aria-labelledby="nueva-t" hidden><div><h2 id="nueva-t">Hay una actualización</h2><p>Toca el botón verde. Tus cuentas no se borran.</p><button class="ok" id="actualizar">Actualizar</button><button class="ver" id="despues">Después</button></div></div>
 <div id="toast" role="status" hidden></div>
-<nav><div class="w"><button data-ir="hoy" id="n-hoy">Día</button><button data-ir="mes" id="n-mes">Mes</button><button data-ir="ano" id="n-ano">Año</button></div></nav>
+<nav><div class="w"><button data-ir="hoy" id="n-hoy">Día</button><button data-ir="mes" id="n-mes">Mes</button><button data-ir="ano" id="n-ano">Año</button><button data-ir="ahorro" id="n-ahorro">Ahorro</button></div></nav>
 <script src="firebase-config.js"></script>
 <script src="nube.js"></script>
 <script>
@@ -149,22 +156,23 @@ let bajar=window.Android?{save:async o=>window.Android.guardar(o.filename,o.data
 let S={ir:'hoy',f:null,m:null,a:null,g:null,e:null},db=null,toastT,guardando=false;
 const años={};
 const dia=()=>S.f||hoy(),mes=()=>S.m||hoy().slice(0,7),año=()=>S.a||+hoy().slice(0,4),cal=()=>S.g||+hoy().slice(0,4);
-const INICIO=2026,losAños=()=>{const L=[];for(let y=+hoy().slice(0,4);y>=INICIO;y--)L.push(y);return L.slice(0,10)};
+const INICIO=2026,losAños=()=>{const L=[];for(let y=+hoy().slice(0,4);y>=INICIO;y--)L.push(y);return L.slice(0,10)},todos=()=>{const L=[];for(let y=+hoy().slice(0,4);y>=INICIO;y--)L.push(y);return L};
+let meta=null;
 const aviso=t=>{$('aviso').hidden=!t;$('aviso').firstElementChild.textContent=t||''};
 
 function pide(y){
   if(!db||años[y])return;
-  const A=años[y]={v:{},c:{},okv:false,okc:false,hay:false};
+  const A=años[y]={v:{},c:{},h:{},okv:false,okc:false,okh:false};
   const t=setTimeout(()=>aviso('No hay conexión. Revisa el internet.'),10000);
   const oye=(col,k)=>db.collection(col).where('fecha','>=',y+'-01-01').where('fecha','<=',y+'-12-31').onSnapshot(s=>{
     A[k]={};s.docs.forEach(d=>A[k][d.id]=d.data());
     if(!s.metadata.fromCache)A['ok'+k]=true;
-    if(A.okv&&A.okc&&!s.metadata.fromCache){clearTimeout(t);aviso('')}
+    if(A.okv&&A.okc&&A.okh&&!s.metadata.fromCache){clearTimeout(t);aviso('')}
     if(!S.e){pinta()}else if(S.ir==='elige')pinta();
   },()=>{clearTimeout(t);delete años[y];aviso('Se perdió la conexión. Cierra la aplicación y ábrela otra vez.')});
-  oye('ventas','v');oye('compras','c');
+  oye('ventas','v');oye('compras','c');oye('ahorros','h');
 }
-const listo=y=>años[y]&&años[y].okv&&años[y].okc;
+const listo=y=>años[y]&&años[y].okv&&años[y].okc&&años[y].okh;
 const totV=v=>v?num(v.efectivo)+num(v.yape):0;
 function cuenta(y,pre){
   const A=años[y]||{v:{},c:{}},r={entro:0,yape:0,gasto:0,dias:0,por:{},fechas:{}};
@@ -172,69 +180,99 @@ function cuenta(y,pre){
   for(const c of Object.values(A.c))if(String(c.fecha).startsWith(pre)){const m=num(c.monto),k=COSAS[c.insumo]?c.insumo:'otro';r.gasto+=m;r.por[k]=(r.por[k]||0)+m;(r.fechas[c.fecha]??={v:0,c:0}).c+=m}
   r.queda=r.entro-r.gasto;return r}
 
-const paso=(t,s,tope)=>`<div class="paso"><button data-p="-1" id="ant" aria-label="Anterior">${FL(-1)}</button><div><h2>${t}</h2><p>${s}</p></div><button data-p="1" id="sig" aria-label="Siguiente" ${tope?'disabled':''}>${FL(1)}</button></div>`;
+// Dinero total desde el inicio: lo vendido, menos compras, casa y ahorro, más los conteos.
+function saldo(){const r={v:0,c:0,ahorro:0,casa:0,ajuste:0};
+  for(const y of todos()){const A=años[y];if(!A)continue;
+    for(const v of Object.values(A.v))r.v+=totV(v);for(const c of Object.values(A.c))r.c+=num(c.monto);
+    for(const h of Object.values(A.h)){const m=num(h.monto);if(h.tipo==='guarde')r.ahorro+=m;else if(h.tipo==='saque')r.ahorro-=m;else if(h.tipo==='casa')r.casa+=m;else r.ajuste+=m}}
+  r.mano=r.v-r.c-r.casa-r.ahorro+r.ajuste;return r}
+const listoTodo=()=>todos().every(listo);
+// Días anteriores a una fecha, con venta: [fecha, venta]
+function ventasDe(f,n){const d=aF(f);d.setDate(d.getDate()-n);const a=iso(d),L=[];for(const y of todos())for(const v of Object.values(años[y]?.v||{}))if(v.fecha>a&&v.fecha<=f&&totV(v))L.push([v.fecha,totV(v)]);return L}
+function comprasDe(f,n){const d=aF(f);d.setDate(d.getDate()-n);const a=iso(d);return todos().flatMap(y=>Object.values(años[y]?.c||{})).filter(c=>c.fecha>a&&c.fecha<=f)}
+// Qué parte de la venta se va en insumos, según los últimos 30 días. Necesita 5 días de venta.
+function separa(f,venta){const V=ventasDe(f,30);if(!venta||V.length<5)return 0;
+  const g=comprasDe(f,30).reduce((a,c)=>a+num(c.monto),0),t=V.reduce((a,v)=>a+v[1],0);return Math.round(venta*Math.min(g/t,.9)/500)*500}
+const HUCHA='<svg viewBox="0 0 92 64" aria-hidden="true"><ellipse cx="46" cy="37" rx="29" ry="20" fill="#ffd9c2"/><path d="M20 48c14 10 40 10 54-3-6 10-16 13-28 13s-21-4-26-10z" fill="#e9a98a"/><path d="M27 52h9v10h-9zM56 52h9v10h-9z" fill="#e9a98a"/><path d="M62 20l12-6-1 13z" fill="#e9a98a"/><rect x="72" y="32" width="11" height="13" rx="5" fill="#e9a98a"/><circle cx="65" cy="33" r="2.6" fill="#22280f"/><path d="M37 21h16" stroke="#22280f" stroke-width="3.5" stroke-linecap="round"/><circle cx="45" cy="10" r="9" fill="#ffcb1f" stroke="#b88700" stroke-width="2.5"/></svg>';
+const CASA='<svg viewBox="0 0 92 64" aria-hidden="true"><path d="M20 30h52v32H20z" fill="#fff6d8"/><path d="M50 30h22v32H50z" fill="#e8d9a4"/><path d="M12 33L46 4l34 29-5 5-29-25-29 25z" fill="#b5341a"/><path d="M39 42h14v20H39z" fill="#7a4a1c"/><rect x="25" y="38" width="9" height="9" fill="#6db3e0"/><rect x="58" y="38" width="9" height="9" fill="#6db3e0"/></svg>';
+const MOV={guarde:'Guardé',saque:'Saqué del ahorro',casa:'Para la casa',ajuste:'Conteo de plata'};
+const paso=(t,s,tope,fin)=>`<div class="paso"><button data-p="-1" id="ant" aria-label="Anterior" ${fin?'disabled':''}>${FL(-1)}</button><div><h2>${t}</h2><p>${s}</p></div><button data-p="1" id="sig" aria-label="Siguiente" ${tope?'disabled':''}>${FL(1)}</button></div>`;
 // Resumen de mes y año: una respuesta grande y dos barras. Sin céntimos, para leerlo de un vistazo.
 const redondo=c=>Math.round(c/100)*100;
 const resumen=(r,ahora,lv)=>{const v=redondo(r.entro),g=redondo(r.gasto),q=v-g,max=Math.max(v,g,1);
   const barra=(l,t,c,x)=>`<button class="comp" data-l="${l}"><span>${t}</span><span class="n">${plata(c)}</span><i class="${x}" style="width:${c/max*100}%"></i><small>Ver detalle</small></button>`;
   return`<section class="res crece ${q<0?'falta':''}"><p>${q<0?(ahora?'Falta recuperar':'Faltó recuperar'):(ahora?'Vas ganando':'Ganaste')}</p><p class="big n">${plata(Math.abs(q))}</p></section>`+barra(lv,'Vendiste',v,'v')+barra('gasto','Gastaste',g,'g')};
 const LISTAS={
-  dia(){const f=dia(),A=años[+f.slice(0,4)]||{v:{},c:{}},v=A.v[f];
-    return{t:f===hoy()?'Lo anotado hoy':fechaL(f),s:'Para corregir algo, tócalo.',f:[...(v?[`<button class="fila" id="e-venta"><span>Venta<small>Efectivo ${plata(num(v.efectivo))}<br>Yape ${plata(num(v.yape))}</small></span><span class="n gana">${plata(totV(v))}</span></button>`]:[]),
+  dia(){const f=dia(),A=años[+f.slice(0,4)]||{v:{},c:{}},v=null;
+    return{t:f===hoy()?'Compras de hoy':fechaL(f),s:'Para corregir algo, tócalo.',f:[...(v?[`<button class="fila" id="e-venta"><span>Venta<small>Efectivo ${plata(num(v.efectivo))}<br>Yape ${plata(num(v.yape))}</small></span><span class="n gana">${plata(totV(v))}</span></button>`]:[]),
       ...Object.entries(A.c).filter(([,c])=>c.fecha===f).sort((a,b)=>num(a[1].creado)-num(b[1].creado)).map(([id,c])=>{const k=COSAS[c.insumo]||COSAS.otro;return`<button class="fila" data-c="${esc(id)}">${k[1]}<span><span class="dosl">${esc(c.nota||k[0])}</span></span><span class="n">${plata(num(c.monto))}</span></button>`})]}},
   gasto(){const a=S.l.de==='ano1',x=a?String(año()):mes(),L=Object.entries(cuenta(+x.slice(0,4),x).por).sort((p,q)=>q[1]-p[1]);
     return{t:'En qué gastaste',s:a?x:cap(MES[+x.slice(5)-1])+' '+x.slice(0,4),f:L.map(([k,m])=>`<div class="fila">${COSAS[k][1]}<span>${COSAS[k][0]}<i style="width:${m/L[0][1]*100}%"></i></span><span class="n">${plata(m)}</span></div>`)}},
   dias(){const m=mes(),q=cuenta(+m.slice(0,4),m),D=Object.entries(q.fechas).sort((a,b)=>a[0]<b[0]?1:-1);
     return{t:cap(MES[+m.slice(5)-1])+', día por día',s:`Efectivo ${plata(q.entro-q.yape)} · Yape ${plata(q.yape)}`,f:D.map(([f,d])=>{const x=aF(f);return`<button class="fila" data-d="${esc(f)}"><span>${cap(DIA[x.getDay()])} ${x.getDate()}${d.c?`<small>Gastaste ${plata(d.c)}</small>`:''}</span><span class="n gana">${plata(d.v)}</span></button>`})}},
   meses(){const y=año(),t=cuenta(y,String(y));return{t:y+', mes por mes',s:`Efectivo ${plata(t.entro-t.yape)} · Yape ${plata(t.yape)}`,f:MES.map((n,i)=>{const k=y+'-'+p2(i+1),q=cuenta(y,k);return Object.keys(q.fechas).length?`<button class="fila" data-m="${k}"><span>${cap(n)}<small>${q.queda<0?'Faltó recuperar':'Ganancia'} ${plata(Math.abs(redondo(q.queda)))}</small></span><span class="n gana">${plata(redondo(q.entro))}</span></button>`:''}).filter(Boolean)}}};
+LISTAS.balance=()=>{const r=saldo(),f=(t,c,k='',x='')=>`<div class="fila"><span>${t}${x?`<small>${x}</small>`:''}</span><span class="n ${k}">${c<0?'− ':''}${plata(Math.abs(c))}</span></div>`,g=r.v-r.c;
+  return{t:'Balance',s:'Desde que empezaron',f:[f('Vendieron',r.v,'gana'),f('Gastaron en insumos',-r.c),f(g<0?'Falta recuperar':'Ganancia',Math.abs(g),g<0?'menos':'gana'),f('Para la casa',-r.casa),f('Guardado en ahorro',-r.ahorro),...(r.ajuste?[f('Conteos de plata',r.ajuste)]:[]),f(r.mano<0?'Falta anotar':'Debe quedar en mano',Math.abs(r.mano),r.mano<0?'menos':'gana','Efectivo y Yape')]}};
+LISTAS.movs=()=>({t:'Ahorro y casa',s:'Para corregir algo, tócalo.',v:'Todavía no hay nada anotado.',f:todos().flatMap(y=>Object.entries(años[y]?.h||{})).sort((a,b)=>num(b[1].creado)-num(a[1].creado)).map(([id,h])=>{const x=aF(h.fecha),m=num(h.monto);return`<button class="fila" data-mv="${esc(id)}" data-y0="${h.fecha.slice(0,4)}"><span>${MOV[h.tipo]||MOV.ajuste}<small>${cap(DIA[x.getDay()])} ${x.getDate()} de ${MES[x.getMonth()]}</small></span><span class="n ${h.tipo==='guarde'?'gana':''}">${m<0?'− ':''}${plata(Math.abs(m))}</span></button>`})});
+LISTAS.semana=()=>{const V=ventasDe(hoy(),90),D=[1,2,3,4,5,6,0].map(d=>{const L=V.filter(v=>aF(v[0]).getDay()===d);return[d,L.length?L.reduce((a,v)=>a+v[1],0)/L.length:0]}).filter(d=>d[1]).sort((a,b)=>b[1]-a[1]);
+  return{t:'Qué día venden más',s:'Promedio de los últimos 3 meses',v:`Aparecerá cuando tengan 14 días de venta anotados. Van ${V.length}.`,f:V.length<14?[]:D.map(([d,m])=>`<div class="fila"><span>${cap(DIA[d])}<i style="width:${m/D[0][1]*100}%;background:var(--verde)"></i></span><span class="n">${plata(redondo(m))}</span></div>`)}};
+LISTAS.precios=()=>{const P={};todos().flatMap(y=>Object.values(años[y]?.c||{})).filter(c=>c.insumo!=='otro'&&COSAS[c.insumo]).sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:num(a.creado)-num(b.creado)).forEach(c=>(P[c.insumo]??=[]).push(num(c.monto)));
+  const L=Object.entries(P).filter(([,m])=>m.length>1).map(([k,m])=>[k,m.at(-1),m.at(-1)-m.at(-2)]).sort((a,b)=>b[2]-a[2]);
+  return{t:'¿Qué subió?',s:'Última compra contra la anterior. Vale si compraron la misma cantidad.',v:'Aparecerá cuando compren el mismo insumo dos veces.',f:L.map(([k,m,d])=>`<div class="fila">${COSAS[k][1]}<span>${COSAS[k][0]}<small>${d>0?'Subió '+plata(d):d<0?'Bajó '+plata(-d):'Igual que antes'}</small></span><span class="n ${d>0?'menos':d<0?'gana':''}">${plata(m)}</span></div>`)}};
 const ver=(q,t)=>`<button class="ver" data-l="${q}">${t}</button>`,abriendo='<p class="vacio">Abriendo tus cuentas…</p>';
 
 const V={
 hoy(){const f=dia(),y=+f.slice(0,4),ok=listo(y),es=f===hoy(),d=cuenta(y,f),x=aF(f);
-  const hay=ok&&(d.entro||d.gasto||años[y].v[f]);
+  const sp=ok?separa(f,d.entro):0;
   const lu=aF(f);lu.setDate(lu.getDate()-(lu.getDay()+6)%7);
   const sem=[0,1,2,3,4,5,6].map(k=>{const z=new Date(lu);z.setDate(z.getDate()+k);const q=iso(z),A=años[+q.slice(0,4)],h=A&&(A.v[q]||Object.values(A.c).some(c=>c.fecha===q));
-    return`<button data-d="${q}" class="${q===f?'on':''} ${h?'hay':''}" ${q>hoy()?'disabled':''} ${q===f?'aria-current="date"':''} aria-label="${fechaL(q)}">${cap(DIA[z.getDay()]).slice(0,3)}<b>${z.getDate()}</b></button>`}).join('');
+    return`<button data-d="${q}" class="${q===f?'on':''} ${h?'hay':''}" ${q>hoy()||q<INICIO+'-01-01'?'disabled':''} ${q===f?'aria-current="date"':''} aria-label="${fechaL(q)}">${cap(DIA[z.getDay()]).slice(0,3)}<b>${z.getDate()}</b></button>`}).join('');
   const dom=new Date(lu);dom.setDate(dom.getDate()+6);
-  return`<div class="paso"><button data-p="-7" id="ant" aria-label="Semana anterior">${FL(-1)}</button><div class="fecha"><h2>${es?'Hoy, '+DIA[x.getDay()]:cap(DIA[x.getDay()])+' '+x.getDate()}</h2><p>${es?x.getDate()+' de '+MES[x.getMonth()]:cap(MES[x.getMonth()])+' de '+y}</p><input type="date" id="busca" aria-label="Buscar una fecha" max="${hoy()}" value="${f}"></div><button data-p="7" id="sig" aria-label="Semana siguiente" ${iso(dom)>=hoy()?'disabled':''}>${FL(1)}</button></div><div class="semana">${sem}</div>`+
+  return`<div class="paso"><button data-p="-7" id="ant" aria-label="Semana anterior" ${iso(lu)<=INICIO+'-01-01'?'disabled':''}>${FL(-1)}</button><div class="fecha"><h2>${es?'Hoy, '+DIA[x.getDay()]:cap(DIA[x.getDay()])+' '+x.getDate()}</h2><p>${es?x.getDate()+' de '+MES[x.getMonth()]:cap(MES[x.getMonth()])+' de '+y}</p><input type="date" id="busca" aria-label="Buscar una fecha" min="${INICIO}-01-01" max="${hoy()}" value="${f}"></div><button data-p="7" id="sig" aria-label="Semana siguiente" ${iso(dom)>=hoy()?'disabled':''}>${FL(1)}</button></div><div class="semana">${sem}</div>`+
   `<div class="dos crece"><button class="gran vendi" id="b-vendi" ${ok?'':'disabled'}>${BILLETE}<b>Vendí</b></button><button class="gran compre" id="b-compre" ${ok?'':'disabled'}>${CANASTA}<b>Compré</b></button></div>`+
-  `<div class="suma"><div>${es?'Vendiste hoy':'Vendiste'}<span class="n">${plata(d.entro)}</span></div><div>${es?'Gastaste hoy':'Gastaste'}<span class="n">${plata(d.gasto)}</span></div></div>`+
-  (hay?ver('dia','Ver o corregir'):'')+
+  `<div class="suma"><button class="toca" id="t-venta" ${ok&&años[y].v[f]?'':'disabled'}>${es?'Vendiste hoy':'Vendiste'}<span class="n">${plata(d.entro)}</span>${ok&&años[y].v[f]?'<small>Ver o corregir</small>':''}</button><button class="toca" data-l="dia" ${ok&&d.gasto?'':'disabled'}>${es?'Gastaste hoy':'Gastaste'}<span class="n">${plata(d.gasto)}</span>${ok&&d.gasto?'<small>Ver o corregir</small>':''}</button></div>`+
+  (sp?`<p class="separa">Separa <span class="n">${plata(sp)}</span> para comprar insumos</p>`:'')+
   `<p class="estado" id="estado" ${estado?'':'hidden'}>${estado}</p>`},
 mes(){const y=cal(),ya=hoy().slice(0,7);
-  return paso(y,'Toca un mes para verlo',y>=+ya.slice(0,4))+`<div class="meses crece">${MES.map((n,i)=>{const k=y+'-'+p2(i+1),q=cuenta(y,k),hay=Object.keys(q.fechas).length,v=redondo(q.entro)-redondo(q.gasto);
+  return paso(y,'Toca un mes para verlo',y>=+ya.slice(0,4),y<=INICIO)+`<div class="meses crece">${MES.map((n,i)=>{const k=y+'-'+p2(i+1),q=cuenta(y,k),hay=Object.keys(q.fechas).length,v=redondo(q.entro)-redondo(q.gasto);
     return`<button data-m="${k}" class="${hay?(v<0?'pi':'ga'):''} ${k===ya?'hoy':''}" ${k>ya?'disabled':''}>${cap(n)}${hay?`<span class="n">${plata(Math.abs(v))}</span>`:k>ya?'':'<small>Sin datos</small>'}</button>`}).join('')}</div><p class="clave"><span><i style="background:var(--verde)"></i>Ganancia</span><span><i style="background:#b5341a"></i>Falta recuperar</span></p>`},
 mes1(){const m=mes(),y=+m.slice(0,4),r=cuenta(y,m);
-  return`<h2 class="t">${cap(MES[+m.slice(5)-1])} ${y}</h2>`+(!listo(y)?abriendo:!Object.keys(r.fechas).length?'<p class="vacio">No hay nada anotado en este mes.</p>':resumen(r,m===hoy().slice(0,7),'dias'))},
+  return`<h2 class="t">${cap(MES[+m.slice(5)-1])} ${y}</h2>`+(!listo(y)?abriendo:!Object.keys(r.fechas).length?'<p class="vacio">No hay nada anotado en este mes.</p>':resumen(r,m===hoy().slice(0,7),'dias')+`<div class="par">${ver('semana','Qué día venden más')}${ver('precios','¿Qué subió?')}</div>`)},
 ano(){const L=losAños(),ya=+hoy().slice(0,4);
   return`<h2 class="t">Tus años<small>Toca un año para verlo</small></h2><div class="anos crece ${L.length>3?'dos2':''}">${L.map(y=>{const q=cuenta(y,String(y)),v=redondo(q.entro),g=redondo(q.gasto),d=v-g,mx=Math.max(v,g,1);
-    return`<button data-y="${y}"><h2>${y}</h2>${!listo(y)?'Abriendo…':!v&&!g?'Sin datos todavía':`<span>${d<0?(y===ya?'Falta recuperar':'Faltó recuperar'):(y===ya?'Vas ganando':'Ganaste')}</span><span class="n ${d<0?'menos':''}">${plata(Math.abs(d))}</span><p>Vendiste ${plata(v)}</p><i class="v" style="width:${v/mx*100}%"></i><p>Gastaste ${plata(g)}</p><i class="g" style="width:${g/mx*100}%"></i>`}</button>`}).join('')}</div>`},
+    return`<button data-y="${y}"><h2>${y}</h2>${!listo(y)?'Abriendo…':!v&&!g?'Sin datos todavía':`<span>${d<0?(y===ya?'Falta recuperar':'Faltó recuperar'):(y===ya?'Vas ganando':'Ganaste')}</span><span class="n ${d<0?'menos':''}">${plata(Math.abs(d))}</span><p>Vendiste ${plata(v)}</p><i class="v" style="width:${v/mx*100}%"></i><p>Gastaste ${plata(g)}</p><i class="g" style="width:${g/mx*100}%"></i>`}</button>`}).join('')}</div>`+(bajar?`<button class="ver" id="copia">Descargar copia de ${ya}</button>`:'')},
 ano1(){const y=año(),r=cuenta(y,String(y));
   return`<h2 class="t">Todo el ${y}</h2>`+(!listo(y)?abriendo:!Object.keys(r.fechas).length?'<p class="vacio">No hay nada anotado en este año.</p>':resumen(r,y===+hoy().slice(0,4),'meses')+(bajar?`<button class="ver" id="copia">Descargar copia de ${y}</button>`:''))},
+ahorro(){if(!listoTodo())return abriendo;const r=saldo(),t=meta?num(meta.monto):0,pc=t?Math.max(0,Math.min(100,r.ahorro/t*100)):0;
+  return`<button class="alcancia" id="b-meta">Ahorro guardado<span class="big n">${plata(redondo(r.ahorro))}</span>${t?`<span class="meta"><i style="width:${pc}%"></i></span>${r.ahorro>=t?'¡Meta cumplida! ':''}${esc(meta.nombre||'Meta')}: ${plata(t)}`:'<small style="text-decoration:underline">Poner una meta</small>'}</button>`+
+  `<div class="dos crece"><button class="gran vendi" data-g="guarde">${HUCHA}<b>Guardé</b></button><button class="gran compre" data-g="casa">${CASA}<b>Casa</b></button></div>`+
+  `<button class="alcancia" data-g="ajuste">${r.mano<0?'Falta anotar':'Debe quedar en mano'}<span class="big n ${r.mano<0?'menos':''}">${plata(Math.abs(redondo(r.mano)))}</span><small style="text-decoration:underline">¿No coincide? Contar la plata</small></button><div class="par">${ver('balance','Ver balance')}${ver('movs','Ver o corregir')}</div>`},
 lista(){const L=LISTAS[S.l.q]();return`<h2 class="t">${L.t}<small>${L.s}</small></h2><div id="filas" class="crece"></div><div class="hojas" id="hojas" hidden><button data-h="-1" id="h-ant">Anterior</button><span id="h-n"></span><button data-h="1" id="h-sig">Siguiente</button></div>`},
 elige(){return`<h2 class="t">¿Qué compraste?<small>${fechaL(S.e.f)}</small></h2><div class="insumos crece">${Object.entries(COSAS).map(([k,c])=>`<button data-k="${k}">${c[1]}${c[0]}</button>`).join('')}</div>`},
-anota(){const e=S.e,k=COSAS[e.k];
+anota(){const e=S.e,k=COSAS[e.k]||COSAS.otro;
   const caja=(c,t)=>`<button class="caja" data-caja="${c}">${t}<span class="n" id="m-${c}"></span></button>`;
   return`<div class="anota crece"><div class="pone">${e.t==='v'?`<div class="que"><div><h2>¿Cuánto vendiste?</h2>${fechaL(e.f)}</div></div><div class="cajas">${caja('efectivo','Efectivo')}${caja('yape','Yape')}</div><p class="total" style="margin:0;font-size:20px;line-height:1.2">Total: <span class="n" id="total" style="font-size:27px"></span></p>`:
+  e.t==='h'?`<div class="que"><div><h2>${e.k==='casa'?'¿Cuánto sacaste para la casa?':e.k==='ajuste'?'¿Cuánta plata tienen ahora?':e.k==='saque'?'¿Cuánto sacaste del ahorro?':'¿Cuánto guardaste?'}</h2>${e.k==='ajuste'?'Cuenten efectivo y Yape, sin el ahorro':fechaL(e.f)}</div></div>${/guarde|saque/.test(e.k)?`<div class="par" style="margin-bottom:8px"><button class="ver" data-k2="guarde" ${e.k==='guarde'?'style="background:var(--verde);color:#fff"':''}>Guardar</button><button class="ver" data-k2="saque" ${e.k==='saque'?'style="background:var(--verde);color:#fff"':''}>Sacar</button></div>`:''}${caja('monto','Monto')}`:
+  e.t==='m'?`<div class="que"><div><h2>Meta de ahorro</h2></div></div><label class="nota">¿Para qué ahorran?<input id="nota" maxlength="30" autocomplete="off" value="${esc(e.nota)}" placeholder="Carreta nueva"></label>${caja('monto','¿Cuánto necesitan?')}`:
   `<div class="que">${k[1]}<div><h2>${k[0]}</h2>${fechaL(e.f)}</div></div>${e.k==='otro'?`<label class="nota">¿Qué compraste?<input id="nota" maxlength="40" autocomplete="off" value="${esc(e.nota)}" placeholder="Bolsas, sal, pasaje"></label>`:''}${caja('monto','¿Cuánto costó?')}`}</div>
   <div class="pone"><div class="teclas">${[1,2,3,4,5,6,7,8,9,'.',0,'x'].map(t=>`<button data-t="${t}" ${t==='x'?'aria-label="Borrar un número"':t==='.'?'aria-label="Punto"':''}>${t==='x'?'Borrar':t}</button>`).join('')}</div><div class="botones">${e.id||e.ya?'<button class="borra" id="borrar">Quitar</button>':''}<button class="ok" id="guardar">Guardar</button></div></div></div>`}};
 
 const cts=s=>Math.round((parseFloat(s)||0)*100),txt=c=>c?String(c/100):'';
 function montos(){const e=S.e;for(const c in e.m){const b=document.querySelector(`[data-caja=${c}]`);b.setAttribute('aria-pressed',e.en===c);$('m-'+c).textContent='S/ '+(e.m[c]||'0')}
-  const t=Object.values(e.m).reduce((a,s)=>a+cts(s),0);if($('total'))$('total').textContent=plata(t);$('guardar').disabled=guardando||!t}
-function hojas(){const F=LISTAS[S.l.q]().f;if(!F.length)return ve(S.l.de);
+  const t=Object.values(e.m).reduce((a,s)=>a+cts(s),0);if($('total'))$('total').textContent=plata(t);$('guardar').disabled=guardando||!(t||e.k==='ajuste'&&e.m.monto!=='')}
+function hojas(){const Q=LISTAS[S.l.q](),F=Q.f;if(!F.length){if(!Q.v)return ve(S.l.de);$('hojas').hidden=true;$('filas').innerHTML=`<p class="vacio">${Q.v}</p>`;return}
   const c=$('filas'),caben=()=>Math.max(1,Math.floor((c.clientHeight+8)/74));$('hojas').hidden=true;let n=caben();
   if(F.length>n){$('hojas').hidden=false;n=caben()}
   const T=Math.ceil(F.length/n);S.l.h=Math.min(S.l.h,T-1);c.innerHTML=F.slice(S.l.h*n,S.l.h*n+n).join('');
   $('h-n').textContent=(S.l.h+1)+' de '+T;$('h-ant').disabled=!S.l.h;$('h-sig').disabled=S.l.h>=T-1}
-function pinta(){$('v').innerHTML=V[S.ir]();const dentro=!!S.e||S.ir==='lista',base=S.ir.replace('1','');$('volver').hidden=!dentro&&base===S.ir;document.querySelector('nav').hidden=dentro;for(const n of['hoy','mes','ano'])base===n?$('n-'+n).setAttribute('aria-current','page'):$('n-'+n).removeAttribute('aria-current');if(S.ir==='anota')montos();if(S.ir==='lista')hojas()}
-function ve(ir,mas){Object.assign(S,{e:null},mas,{ir});[dia(),mes(),año(),cal(),...(ir==='ano'?losAños():[])].forEach(x=>pide(+String(x).slice(0,4)));
+function pinta(){$('v').innerHTML=V[S.ir]();const dentro=!!S.e||S.ir==='lista',base=S.ir.replace('1','');$('volver').hidden=!dentro&&base===S.ir;document.querySelector('nav').hidden=dentro;for(const n of['hoy','mes','ano','ahorro'])base===n?$('n-'+n).setAttribute('aria-current','page'):$('n-'+n).removeAttribute('aria-current');if(S.ir==='anota')montos();if(S.ir==='lista')hojas()}
+function ve(ir,mas){Object.assign(S,{e:null},mas,{ir});[dia(),mes(),año(),cal(),...(ir==='ano'?losAños():[]),...todos()].forEach(x=>pide(+String(x).slice(0,4)));
   if(ir==='hoy'){const l=aF(dia());l.setDate(l.getDate()-6);pide(l.getFullYear())}
   $('toast').hidden=true;pinta();scrollTo(0,0)}
 function toast(t,des){const T=$('toast');clearTimeout(toastT);T.textContent=t;if(des){const b=document.createElement('button');b.textContent='Deshacer';b.onclick=()=>{T.hidden=true;des()};T.append(b)}T.hidden=false;toastT=setTimeout(()=>T.hidden=true,des?8000:2600)}
 const conLimite=p=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(Error('t')),15000))]);
 async function graba(hacer,bien,des){if(guardando)return;guardando=true;if(S.ir==='anota')montos();
-  try{await conLimite(hacer());guardando=false;const f=S.e?.f;ve('hoy',f?{f:f===hoy()?null:f}:{});toast(bien,des)}
+  try{await conLimite(hacer());guardando=false;const f=S.e?.f;if(/[hm]/.test(S.e?.t)||S.ir==='ahorro')ve('ahorro');else ve('hoy',f?{f:f===hoy()?null:f}:{});toast(bien,des)}
   catch{guardando=false;if(S.ir==='anota')montos();toast('No se guardó. Revisa el internet y prueba otra vez.')}}
 function abreVenta(){const f=dia(),v=años[+f.slice(0,4)].v[f];ve('anota',{e:{t:'v',f,ya:!!v,en:'efectivo',m:{efectivo:txt(num(v?.efectivo)),yape:txt(num(v?.yape))}}})}
 function tecla(t){const e=S.e,s=e.m[e.en];let n=s;
@@ -249,9 +287,14 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   if(d.l)return ve('lista',{l:{q:d.l,de:S.ir,h:0}});
   if(d.h){S.l.h+=+d.h;return pinta()}
   if(d.p){const n=+d.p;
-    if(S.ir==='hoy'){const x=aF(dia());x.setDate(x.getDate()+n);const f=iso(x);return ve('hoy',{f:f>=hoy()?null:f})}
+    if(S.ir==='hoy'){const x=aF(dia());x.setDate(x.getDate()+n);let f=iso(x);if(f<INICIO+'-01-01')f=INICIO+'-01-01';return ve('hoy',{f:f>=hoy()?null:f})}
     return ve('mes',{g:cal()+n})}
   if(d.y)return ve('ano1',{a:+d.y});
+  if(d.g)return ve('anota',{e:{t:'h',k:d.g,f:hoy(),nota:'',nuevo:db.collection('ahorros').doc().id,en:'monto',m:{monto:''}}});
+  if(d.k2){e.k=d.k2;return pinta()}
+  if(d.mv){const h=años[+d.y0]?.h[d.mv];if(!h)return;return ve('anota',{e:{t:'h',k:MOV[h.tipo]?h.tipo:'ajuste',f:h.fecha,id:d.mv,creado:h.creado,viejo:num(h.monto),nota:'',en:'monto',m:{monto:h.tipo==='ajuste'?'':txt(num(h.monto))}}})}
+  if(b.id==='b-meta')return ve('anota',{e:{t:'m',f:hoy(),nota:meta?.nombre||'',id:meta?'meta':'',en:'monto',m:{monto:meta?txt(num(meta.monto)):''}}});
+  if(b.id==='t-venta')return abreVenta();
   if(d.d)return ve('hoy',{f:d.d===hoy()?null:d.d});
   if(d.m)return ve('mes1',{m:d.m});
   if(d.t!==undefined)return tecla(d.t);
@@ -260,18 +303,22 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   if(d.c){const c=años[+dia().slice(0,4)].c[d.c];if(!c)return;return ve('anota',{e:{t:'c',f:c.fecha,id:d.c,k:COSAS[c.insumo]?c.insumo:'otro',nota:c.nota||'',creado:c.creado,en:'monto',m:{monto:txt(num(c.monto))}}})}
   if(b.id==='b-vendi'||b.id==='e-venta')return abreVenta();
   if(b.id==='b-compre')return ve('elige',{e:{f:dia()}});
-  if(b.id==='volver')return S.ir==='lista'?ve(S.l.de):S.ir==='mes1'?ve('mes',{g:+mes().slice(0,4)}):S.ir==='ano1'?ve('ano'):e.t==='c'&&!e.id?ve('elige',{e:{f:e.f}}):ve('hoy');
+  if(b.id==='volver')return /[hm]/.test(e?.t)?ve('ahorro'):S.ir==='lista'?ve(S.l.de):S.ir==='mes1'?ve('mes',{g:+mes().slice(0,4)}):S.ir==='ano1'?ve('ano'):e.t==='c'&&!e.id?ve('elige',{e:{f:e.f}}):ve('hoy');
   if(b.id==='guardar'){
     if(e.t==='v'){const x={fecha:e.f,efectivo:cts(e.m.efectivo),yape:cts(e.m.yape)};return graba(()=>db.doc('ventas/'+e.f).set(x),'Venta guardada')}
+    if(e.t==='h'){let m=cts(e.m.monto);if(e.k==='ajuste')m-=saldo().mano-(e.id?e.viejo:0);
+      const x={fecha:e.f,tipo:e.k,monto:m,creado:e.creado||Date.now()};return graba(()=>db.doc('ahorros/'+(e.id||e.nuevo)).set(x),e.k==='ajuste'?'Listo, ya coincide':'Guardado')}
+    if(e.t==='m'){const x={nombre:e.nota.trim(),monto:cts(e.m.monto)};return graba(()=>db.doc('ajustes/meta').set(x),'Meta guardada')}
     const x={fecha:e.f,insumo:e.k,monto:cts(e.m.monto),nota:e.nota.trim(),creado:e.creado||Date.now()};
     return graba(()=>db.doc('compras/'+(e.id||e.nuevo)).set(x),'Compra guardada')}
-  if(b.id==='borrar'){const col=e.t==='v'?'ventas':'compras',id=e.t==='v'?e.f:e.id,A=años[+e.f.slice(0,4)],viejo={...A[e.t][id]},r=db.doc(col+'/'+id);
+  if(b.id==='borrar'){if(e.t==='m'){const v={...meta},r=db.doc('ajustes/meta');return graba(()=>r.delete(),'Meta quitada',()=>graba(()=>r.set(v),'Listo, está de vuelta'))}
+    const col={v:'ventas',c:'compras',h:'ahorros'}[e.t],id=e.t==='v'?e.f:e.id,A=años[+e.f.slice(0,4)],viejo={...A[e.t][id]},r=db.doc(col+'/'+id);
     return graba(()=>r.delete(),'Borrado',()=>graba(()=>r.set(viejo),'Listo, está de vuelta'))}
 });
 document.addEventListener('input',ev=>{if(ev.target.id==='nota')S.e.nota=ev.target.value});
-document.addEventListener('change',ev=>{if(ev.target.id!=='busca')return;const f=ev.target.value;if(!/^20\d\d-\d\d-\d\d$/.test(f))return;if(f>hoy())return toast('Esa fecha todavía no llega.');ve('hoy',{f:f===hoy()?null:f})});
-async function copia(){const y=año(),A=años[y],q=t=>'"'+String(t).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',s=c=>(num(c)/100).toFixed(2);
-  const L=[...Object.values(A.v).flatMap(v=>[[v.fecha,'Venta','Efectivo',s(v.efectivo)],[v.fecha,'Venta','Yape',s(v.yape)]]),...Object.values(A.c).map(c=>[c.fecha,'Compra',c.nota||(COSAS[c.insumo]||COSAS.otro)[0],s(c.monto)])].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+document.addEventListener('change',ev=>{if(ev.target.id!=='busca')return;const f=ev.target.value;if(!/^20\d\d-\d\d-\d\d$/.test(f))return;if(f>hoy())return toast('Esa fecha todavía no llega.');if(f<INICIO+'-01-01')return toast('Las cuentas empiezan en '+INICIO+'.');ve('hoy',{f:f===hoy()?null:f})});
+async function copia(){const y=año(),A=años[y],q=t=>'"'+String(t).replace(/^[=+@]|^-(?![\d.]+$)/,"'$&").replace(/"/g,'""')+'"',s=c=>(num(c)/100).toFixed(2);
+  const L=[...Object.values(A.v).flatMap(v=>[[v.fecha,'Venta','Efectivo',s(v.efectivo)],[v.fecha,'Venta','Yape',s(v.yape)]]),...Object.values(A.c).map(c=>[c.fecha,'Compra',c.nota||(COSAS[c.insumo]||COSAS.otro)[0],s(c.monto)]),...Object.values(A.h).map(h=>[h.fecha,'Ahorro y casa',MOV[h.tipo]||MOV.ajuste,s(h.monto)])].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
   try{await bajar.save({filename:`mis-chifles-${y}.csv`,data:'\ufeff'+[['Fecha','Tipo','Detalle','Soles'],...L].map(x=>x.map(q).join(',')).join('\r\n')})}catch{toast('No se descargó la copia.')}}
 document.addEventListener('keydown',ev=>{if(tocaCodigo){const k=ev.key==='Backspace'?'x':ev.key;if(/^[0-9]$/.test(k)||ev.key==='Backspace')tocaCodigo(k);return}if(S.ir!=='anota'||ev.target.id==='nota'||guardando)return;const t=ev.key===','?'.':ev.key==='Backspace'?'x':ev.key;if(/^[0-9.x]$/.test(t)&&ev.key!=='x')tecla(t)});
 addEventListener('resize',()=>{if(S.ir==='lista'&&db)hojas()});
@@ -289,7 +336,8 @@ function local(){const L=[],escribe=f=>{const D=lee();f(D);localStorage.setItem(
     onSnapshot(bien){const da=()=>bien({docs:Object.entries(lee()).filter(([k,d])=>k.startsWith(col+'/')&&F.every(([c,o,v])=>o==='>='?d[c]>=v:d[c]<=v)).map(([k,d])=>({id:k.split('/')[1],data:()=>d})),metadata:{fromCache:false}});L.push(da);setTimeout(da)}});
   return{collection:c=>q(c,[]),doc:k=>({set:async d=>escribe(D=>{D[k]=d}),delete:async()=>escribe(D=>{delete D[k]})})}}
 
-const abre=b=>{tocaCodigo=null;db=b;aviso('');document.querySelector('nav').hidden=false;ve('hoy')};
+const abre=b=>{tocaCodigo=null;db=b;aviso('');document.querySelector('nav').hidden=false;
+  b.collection('ajustes').onSnapshot(s=>{meta=s.docs.find(d=>d.id==='meta')?.data()||null;if(!S.e)pinta()},()=>{});ve('hoy')};
 const falla=e=>aviso(e.code==='permission-denied'?'Firebase no da permiso. Falta publicar las reglas de seguridad.':'No se pudo guardar en internet ('+(e.code||'error')+').');
 async function pasaLoLocal(b){const D=lee();if(!Object.keys(D).length)return;
   try{for(const[k,d]of Object.entries(D))await b.subir(k,d);localStorage.setItem(CAJON+'-subido',JSON.stringify(D));localStorage.removeItem(CAJON);toast('Tus anotaciones ya están en internet')}catch(e){if(e.code==='permission-denied')falla(e)}}
