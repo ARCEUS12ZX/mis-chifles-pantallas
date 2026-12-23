@@ -49,7 +49,7 @@ nav button[aria-current=page]{background:var(--ink);color:var(--bg)}
 .gran{height:100%;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.2vh,12px);border-radius:26px;font-size:16px;line-height:1.2}
 .gran b{font:800 clamp(32px,min(10.5vw,7vh),58px)/1 "Baloo 2",sans-serif}
 .gran svg{width:clamp(56px,min(22vw,14vh),130px);height:auto}
-.vendi{background:var(--verde);color:#fff}.compre{background:#ff9a2e;color:#22280f}
+.vendi{background:var(--verde);color:#fff}.compre{background:var(--sol);color:#22280f}
 .suma{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .suma div{background:var(--card);border-radius:18px;padding:clamp(8px,1.4vh,16px) 14px;font-size:17px;line-height:1.25}
 .suma .n{display:block;font-size:clamp(23px,min(7vw,4vh),38px)}.suma .largo{font-size:clamp(18px,min(5.2vw,4vh),38px)}.estado .n{font:inherit}
@@ -57,6 +57,20 @@ nav button[aria-current=page]{background:var(--ink);color:var(--bg)}
 .queda.crece{flex:1 1 0;display:flex;flex-direction:column;justify-content:center}
 .queda p{margin:0;line-height:1.2}.queda .big{font-size:clamp(32px,min(12vw,6.5vh),68px);color:var(--gana)}.queda .big.menos{color:var(--rojo)}
 .queda small{color:var(--soft);font-size:16px;line-height:1.25}
+.semana{flex:none;display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.semana button{min-height:clamp(52px,8.6vh,76px);padding:2px 0 8px;background:var(--card);border-radius:15px;font-size:14px;line-height:1.1;position:relative;color:var(--soft)}
+.semana b{display:block;font:800 clamp(21px,3.4vh,28px)/1.1 "Baloo 2",sans-serif;color:var(--ink)}
+.semana .on{background:var(--ink);color:var(--bg)}.semana .on b{color:var(--bg)}
+.semana .hay::after{content:"";position:absolute;left:50%;bottom:5px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--verde)}.semana .on.hay::after{background:var(--sol)}
+.meses{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(0,1fr);gap:9px}
+.meses button{min-height:0;padding:4px;background:var(--card);border-radius:18px;font-size:clamp(15px,min(4.5vw,2.8vh),22px);line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--ink)}
+.meses .n{font-size:clamp(17px,min(5vw,3.2vh),28px)}.meses .ga{background:var(--verde);color:#fff}.meses .pi{background:#b5341a;color:#fff}.meses .hoy{outline:4px solid var(--sol);outline-offset:-4px}
+.meses small{font-size:14px;color:var(--soft)}
+.anos{display:grid;gap:12px;align-content:start;grid-auto-rows:minmax(0,clamp(200px,34vh,320px))}.anos.dos2{grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,150px)}
+.anos button{min-height:0;padding:12px 18px;background:var(--card);border-radius:24px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:clamp(3px,.9vh,9px);font-size:18px;line-height:1.15}
+.anos h2{font-size:clamp(30px,5vh,44px)}.anos .n{font-size:clamp(25px,4.4vh,38px);color:var(--gana)}.anos .menos{color:var(--rojo)}.anos i{display:block;flex:none;height:12px;border-radius:7px;min-width:8px}.anos .v{background:var(--verde)}.anos .g{background:var(--sol)}
+.anos.dos2 i,.anos.dos2 p{display:none}.anos p{margin:0}
+.clave{flex:none;display:flex;justify-content:center;gap:18px;margin:0;font-size:15px;color:var(--soft)}.clave i{display:inline-block;width:14px;height:14px;border-radius:5px;margin-right:6px;vertical-align:-2px}
 .res{flex:1 1 0;background:var(--verde);color:#fff;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px}
 .res.falta{background:#b5341a}.res p{margin:0;font:800 clamp(25px,min(8vw,4.6vh),40px)/1.1 "Baloo 2",sans-serif}.res .big{font-size:clamp(42px,min(16vw,10vh),96px)}
 .comp{flex:none;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;text-align:left;background:var(--card);padding:clamp(10px,1.8vh,18px) 16px;border-radius:20px;font-size:21px;line-height:1.1}
@@ -132,9 +146,10 @@ const fechaL=f=>{const d=aF(f);return`${cap(DIA[d.getDay()])} ${d.getDate()} de 
 
 // f:null = hoy. Montos guardados en céntimos.
 let bajar=window.Android?{save:async o=>window.Android.guardar(o.filename,o.data)}:null,estado='';
-let S={ir:'hoy',f:null,m:null,a:null,e:null},db=null,toastT,guardando=false;
+let S={ir:'hoy',f:null,m:null,a:null,g:null,e:null},db=null,toastT,guardando=false;
 const años={};
-const dia=()=>S.f||hoy(),mes=()=>S.m||hoy().slice(0,7),año=()=>S.a||+hoy().slice(0,4);
+const dia=()=>S.f||hoy(),mes=()=>S.m||hoy().slice(0,7),año=()=>S.a||+hoy().slice(0,4),cal=()=>S.g||+hoy().slice(0,4);
+const INICIO=2026,losAños=()=>{const L=[];for(let y=+hoy().slice(0,4);y>=INICIO;y--)L.push(y);return L.slice(0,10)};
 const aviso=t=>{$('aviso').hidden=!t;$('aviso').firstElementChild.textContent=t||''};
 
 function pide(y){
@@ -167,7 +182,7 @@ const LISTAS={
   dia(){const f=dia(),A=años[+f.slice(0,4)]||{v:{},c:{}},v=A.v[f];
     return{t:f===hoy()?'Lo anotado hoy':fechaL(f),s:'Para corregir algo, tócalo.',f:[...(v?[`<button class="fila" id="e-venta"><span>Venta<small>Efectivo ${plata(num(v.efectivo))}<br>Yape ${plata(num(v.yape))}</small></span><span class="n gana">${plata(totV(v))}</span></button>`]:[]),
       ...Object.entries(A.c).filter(([,c])=>c.fecha===f).sort((a,b)=>num(a[1].creado)-num(b[1].creado)).map(([id,c])=>{const k=COSAS[c.insumo]||COSAS.otro;return`<button class="fila" data-c="${esc(id)}">${k[1]}<span><span class="dosl">${esc(c.nota||k[0])}</span></span><span class="n">${plata(num(c.monto))}</span></button>`})]}},
-  gasto(){const a=S.l.de==='ano',x=a?String(año()):mes(),L=Object.entries(cuenta(+x.slice(0,4),x).por).sort((p,q)=>q[1]-p[1]);
+  gasto(){const a=S.l.de==='ano1',x=a?String(año()):mes(),L=Object.entries(cuenta(+x.slice(0,4),x).por).sort((p,q)=>q[1]-p[1]);
     return{t:'En qué gastaste',s:a?x:cap(MES[+x.slice(5)-1])+' '+x.slice(0,4),f:L.map(([k,m])=>`<div class="fila">${COSAS[k][1]}<span>${COSAS[k][0]}<i style="width:${m/L[0][1]*100}%"></i></span><span class="n">${plata(m)}</span></div>`)}},
   dias(){const m=mes(),q=cuenta(+m.slice(0,4),m),D=Object.entries(q.fechas).sort((a,b)=>a[0]<b[0]?1:-1);
     return{t:cap(MES[+m.slice(5)-1])+', día por día',s:`Efectivo ${plata(q.entro-q.yape)} · Yape ${plata(q.yape)}`,f:D.map(([f,d])=>{const x=aF(f);return`<button class="fila" data-d="${esc(f)}"><span>${cap(DIA[x.getDay()])} ${x.getDate()}${d.c?`<small>Gastaste ${plata(d.c)}</small>`:''}</span><span class="n gana">${plata(d.v)}</span></button>`})}},
@@ -177,17 +192,25 @@ const ver=(q,t)=>`<button class="ver" data-l="${q}">${t}</button>`,abriendo='<p 
 const V={
 hoy(){const f=dia(),y=+f.slice(0,4),ok=listo(y),es=f===hoy(),d=cuenta(y,f),x=aF(f);
   const hay=ok&&(d.entro||d.gasto||años[y].v[f]);
-  return`<div class="paso"><button data-p="-1" id="ant" aria-label="Día anterior">${FL(-1)}</button><div class="fecha"><h2>${es?'Hoy':cap(DIA[x.getDay()])+' '+x.getDate()}</h2><p>${es?fechaL(f):cap(MES[x.getMonth()])+' de '+y}</p><input type="date" id="busca" aria-label="Buscar una fecha" max="${hoy()}" value="${f}"></div><button data-p="1" id="sig" aria-label="Día siguiente" ${es?'disabled':''}>${FL(1)}</button></div>`+
+  const lu=aF(f);lu.setDate(lu.getDate()-(lu.getDay()+6)%7);
+  const sem=[0,1,2,3,4,5,6].map(k=>{const z=new Date(lu);z.setDate(z.getDate()+k);const q=iso(z),A=años[+q.slice(0,4)],h=A&&(A.v[q]||Object.values(A.c).some(c=>c.fecha===q));
+    return`<button data-d="${q}" class="${q===f?'on':''} ${h?'hay':''}" ${q>hoy()?'disabled':''} ${q===f?'aria-current="date"':''} aria-label="${fechaL(q)}">${cap(DIA[z.getDay()]).slice(0,3)}<b>${z.getDate()}</b></button>`}).join('');
+  const dom=new Date(lu);dom.setDate(dom.getDate()+6);
+  return`<div class="paso"><button data-p="-7" id="ant" aria-label="Semana anterior">${FL(-1)}</button><div class="fecha"><h2>${es?'Hoy, '+DIA[x.getDay()]:cap(DIA[x.getDay()])+' '+x.getDate()}</h2><p>${es?x.getDate()+' de '+MES[x.getMonth()]:cap(MES[x.getMonth()])+' de '+y}</p><input type="date" id="busca" aria-label="Buscar una fecha" max="${hoy()}" value="${f}"></div><button data-p="7" id="sig" aria-label="Semana siguiente" ${iso(dom)>=hoy()?'disabled':''}>${FL(1)}</button></div><div class="semana">${sem}</div>`+
   `<div class="dos crece"><button class="gran vendi" id="b-vendi" ${ok?'':'disabled'}>${BILLETE}<b>Vendí</b></button><button class="gran compre" id="b-compre" ${ok?'':'disabled'}>${CANASTA}<b>Compré</b></button></div>`+
   `<div class="suma"><div>${es?'Vendiste hoy':'Vendiste'}<span class="n">${plata(d.entro)}</span></div><div>${es?'Gastaste hoy':'Gastaste'}<span class="n">${plata(d.gasto)}</span></div></div>`+
   (hay?ver('dia','Ver o corregir'):'')+
   `<p class="estado" id="estado" ${estado?'':'hidden'}>${estado}</p>`},
-mes(){const m=mes(),y=+m.slice(0,4),r=cuenta(y,m);
-  return paso(cap(MES[+m.slice(5)-1]),y,m>=hoy().slice(0,7))+(!listo(y)?abriendo:!Object.keys(r.fechas).length?'<p class="vacio">No hay nada anotado en este mes.</p>':
-  resumen(r,m===hoy().slice(0,7),'dias'))},
-ano(){const y=año(),r=cuenta(y,String(y));
-  return paso(y,'Todo el año',y>=+hoy().slice(0,4))+(!listo(y)?abriendo:!Object.keys(r.fechas).length?'<p class="vacio">No hay nada anotado en este año.</p>':
-  resumen(r,y===+hoy().slice(0,4),'meses')+(bajar?`<button class="ver" id="copia">Descargar copia de ${y}</button>`:''))},
+mes(){const y=cal(),ya=hoy().slice(0,7);
+  return paso(y,'Toca un mes para verlo',y>=+ya.slice(0,4))+`<div class="meses crece">${MES.map((n,i)=>{const k=y+'-'+p2(i+1),q=cuenta(y,k),hay=Object.keys(q.fechas).length,v=redondo(q.entro)-redondo(q.gasto);
+    return`<button data-m="${k}" class="${hay?(v<0?'pi':'ga'):''} ${k===ya?'hoy':''}" ${k>ya?'disabled':''}>${cap(n)}${hay?`<span class="n">${plata(Math.abs(v))}</span>`:k>ya?'':'<small>Sin datos</small>'}</button>`}).join('')}</div><p class="clave"><span><i style="background:var(--verde)"></i>Ganancia</span><span><i style="background:#b5341a"></i>Falta recuperar</span></p>`},
+mes1(){const m=mes(),y=+m.slice(0,4),r=cuenta(y,m);
+  return`<h2 class="t">${cap(MES[+m.slice(5)-1])} ${y}</h2>`+(!listo(y)?abriendo:!Object.keys(r.fechas).length?'<p class="vacio">No hay nada anotado en este mes.</p>':resumen(r,m===hoy().slice(0,7),'dias'))},
+ano(){const L=losAños(),ya=+hoy().slice(0,4);
+  return`<h2 class="t">Tus años<small>Toca un año para verlo</small></h2><div class="anos crece ${L.length>3?'dos2':''}">${L.map(y=>{const q=cuenta(y,String(y)),v=redondo(q.entro),g=redondo(q.gasto),d=v-g,mx=Math.max(v,g,1);
+    return`<button data-y="${y}"><h2>${y}</h2>${!listo(y)?'Abriendo…':!v&&!g?'Sin datos todavía':`<span>${d<0?(y===ya?'Falta recuperar':'Faltó recuperar'):(y===ya?'Vas ganando':'Ganaste')}</span><span class="n ${d<0?'menos':''}">${plata(Math.abs(d))}</span><p>Vendiste ${plata(v)}</p><i class="v" style="width:${v/mx*100}%"></i><p>Gastaste ${plata(g)}</p><i class="g" style="width:${g/mx*100}%"></i>`}</button>`}).join('')}</div>`},
+ano1(){const y=año(),r=cuenta(y,String(y));
+  return`<h2 class="t">Todo el ${y}</h2>`+(!listo(y)?abriendo:!Object.keys(r.fechas).length?'<p class="vacio">No hay nada anotado en este año.</p>':resumen(r,y===+hoy().slice(0,4),'meses')+(bajar?`<button class="ver" id="copia">Descargar copia de ${y}</button>`:''))},
 lista(){const L=LISTAS[S.l.q]();return`<h2 class="t">${L.t}<small>${L.s}</small></h2><div id="filas" class="crece"></div><div class="hojas" id="hojas" hidden><button data-h="-1" id="h-ant">Anterior</button><span id="h-n"></span><button data-h="1" id="h-sig">Siguiente</button></div>`},
 elige(){return`<h2 class="t">¿Qué compraste?<small>${fechaL(S.e.f)}</small></h2><div class="insumos crece">${Object.entries(COSAS).map(([k,c])=>`<button data-k="${k}">${c[1]}${c[0]}</button>`).join('')}</div>`},
 anota(){const e=S.e,k=COSAS[e.k];
@@ -204,8 +227,10 @@ function hojas(){const F=LISTAS[S.l.q]().f;if(!F.length)return ve(S.l.de);
   if(F.length>n){$('hojas').hidden=false;n=caben()}
   const T=Math.ceil(F.length/n);S.l.h=Math.min(S.l.h,T-1);c.innerHTML=F.slice(S.l.h*n,S.l.h*n+n).join('');
   $('h-n').textContent=(S.l.h+1)+' de '+T;$('h-ant').disabled=!S.l.h;$('h-sig').disabled=S.l.h>=T-1}
-function pinta(){$('v').innerHTML=V[S.ir]();const dentro=!!S.e||S.ir==='lista';$('volver').hidden=!dentro;document.querySelector('nav').hidden=dentro;for(const n of['hoy','mes','ano'])S.ir===n?$('n-'+n).setAttribute('aria-current','page'):$('n-'+n).removeAttribute('aria-current');if(S.ir==='anota')montos();if(S.ir==='lista')hojas()}
-function ve(ir,mas){Object.assign(S,{e:null},mas,{ir});[dia(),mes(),año()].forEach(x=>pide(+String(x).slice(0,4)));$('toast').hidden=true;pinta();scrollTo(0,0)}
+function pinta(){$('v').innerHTML=V[S.ir]();const dentro=!!S.e||S.ir==='lista',base=S.ir.replace('1','');$('volver').hidden=!dentro&&base===S.ir;document.querySelector('nav').hidden=dentro;for(const n of['hoy','mes','ano'])base===n?$('n-'+n).setAttribute('aria-current','page'):$('n-'+n).removeAttribute('aria-current');if(S.ir==='anota')montos();if(S.ir==='lista')hojas()}
+function ve(ir,mas){Object.assign(S,{e:null},mas,{ir});[dia(),mes(),año(),cal(),...(ir==='ano'?losAños():[])].forEach(x=>pide(+String(x).slice(0,4)));
+  if(ir==='hoy'){const l=aF(dia());l.setDate(l.getDate()-6);pide(l.getFullYear())}
+  $('toast').hidden=true;pinta();scrollTo(0,0)}
 function toast(t,des){const T=$('toast');clearTimeout(toastT);T.textContent=t;if(des){const b=document.createElement('button');b.textContent='Deshacer';b.onclick=()=>{T.hidden=true;des()};T.append(b)}T.hidden=false;toastT=setTimeout(()=>T.hidden=true,des?8000:2600)}
 const conLimite=p=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(Error('t')),15000))]);
 async function graba(hacer,bien,des){if(guardando)return;guardando=true;if(S.ir==='anota')montos();
@@ -219,23 +244,23 @@ function tecla(t){const e=S.e,s=e.m[e.en];let n=s;
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,e=S.e;
   if(d.n!==undefined)return tocaCodigo?.(d.n);
   if(guardando||tocaCodigo)return;
-  if(d.ir)return ve(d.ir,d.ir==='hoy'?{f:null}:d.ir==='mes'?{m:null}:{a:null});
+  if(d.ir)return ve(d.ir,d.ir==='hoy'?{f:null}:d.ir==='mes'?{m:null,g:null}:{a:null});
   if(b.id==='copia')return copia();
   if(d.l)return ve('lista',{l:{q:d.l,de:S.ir,h:0}});
   if(d.h){S.l.h+=+d.h;return pinta()}
   if(d.p){const n=+d.p;
     if(S.ir==='hoy'){const x=aF(dia());x.setDate(x.getDate()+n);const f=iso(x);return ve('hoy',{f:f>=hoy()?null:f})}
-    if(S.ir==='mes'){const[a,m]=mes().split('-').map(Number),x=new Date(a,m-1+n,1,12);return ve('mes',{m:iso(x).slice(0,7)})}
-    return ve('ano',{a:año()+n})}
+    return ve('mes',{g:cal()+n})}
+  if(d.y)return ve('ano1',{a:+d.y});
   if(d.d)return ve('hoy',{f:d.d===hoy()?null:d.d});
-  if(d.m)return ve('mes',{m:d.m});
+  if(d.m)return ve('mes1',{m:d.m});
   if(d.t!==undefined)return tecla(d.t);
   if(d.caja){e.en=d.caja;return montos()}
   if(d.k)return ve('anota',{e:{t:'c',f:e.f,k:d.k,nota:'',nuevo:db.collection('compras').doc().id,en:'monto',m:{monto:''}}});
   if(d.c){const c=años[+dia().slice(0,4)].c[d.c];if(!c)return;return ve('anota',{e:{t:'c',f:c.fecha,id:d.c,k:COSAS[c.insumo]?c.insumo:'otro',nota:c.nota||'',creado:c.creado,en:'monto',m:{monto:txt(num(c.monto))}}})}
   if(b.id==='b-vendi'||b.id==='e-venta')return abreVenta();
   if(b.id==='b-compre')return ve('elige',{e:{f:dia()}});
-  if(b.id==='volver')return S.ir==='lista'?ve(S.l.de):e.t==='c'&&!e.id?ve('elige',{e:{f:e.f}}):ve('hoy');
+  if(b.id==='volver')return S.ir==='lista'?ve(S.l.de):S.ir==='mes1'?ve('mes',{g:+mes().slice(0,4)}):S.ir==='ano1'?ve('ano'):e.t==='c'&&!e.id?ve('elige',{e:{f:e.f}}):ve('hoy');
   if(b.id==='guardar'){
     if(e.t==='v'){const x={fecha:e.f,efectivo:cts(e.m.efectivo),yape:cts(e.m.yape)};return graba(()=>db.doc('ventas/'+e.f).set(x),'Venta guardada')}
     const x={fecha:e.f,insumo:e.k,monto:cts(e.m.monto),nota:e.nota.trim(),creado:e.creado||Date.now()};
@@ -254,7 +279,7 @@ $('v').addEventListener('click',ev=>{if(ev.target.id==='busca')try{ev.target.sho
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='nota')ev.target.blur()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S.e&&db&&!tocaCodigo)ve(S.ir)});
 
-window.atras=()=>{if(!$('nueva').hidden){$('nueva').hidden=true;return true}if(tocaCodigo)return false;if(S.e||S.ir==='lista'){$('volver').click();return true}if(S.ir!=='hoy'||S.f){ve('hoy',{f:null});return true}return false};
+window.atras=()=>{if(!$('nueva').hidden){$('nueva').hidden=true;return true}if(tocaCodigo)return false;if(S.e||/lista|1/.test(S.ir)){$('volver').click();return true}if(S.ir!=='hoy'||S.f){ve('hoy',{f:null});return true}return false};
 const pon=t=>{estado=t;if($('estado')){$('estado').textContent=t;$('estado').hidden=!t}};
 
 // Guardado en el celular, mientras no haya Firebase configurado.
@@ -302,6 +327,7 @@ async function buscaNueva(){if(!window.Android?.actualizar||!$('nueva').hidden)r
     $('actualizar').onclick=()=>{if(Android.actualizar(b))location.reload();else{$('nueva').hidden=true;toast('No se pudo actualizar. Prueba más tarde.')}};
     $('despues').onclick=()=>$('nueva').hidden=true;$('nueva').hidden=false}catch{}}
 buscaNueva();
+let salio=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)salio=Date.now();else if(!S.e&&db&&!tocaCodigo&&Date.now()-salio>6e5)ve('hoy',{f:null})});
 let ultima=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S.e&&Date.now()-ultima>36e5){ultima=Date.now();buscaNueva()}});
 window.Android?.listo?.();
 }
