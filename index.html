@@ -59,6 +59,8 @@ nav button[aria-current=page]{background:var(--ink);color:var(--bg)}
 .queda small{color:var(--soft);font-size:16px;line-height:1.25}
 .toca{border-radius:18px;background:var(--card);text-align:left;padding:clamp(8px,1.4vh,16px) 14px;font-size:17px;line-height:1.25;min-height:0;color:var(--ink)}.toca:disabled{opacity:1}
 .toca small{text-decoration:underline;text-underline-offset:3px}
+.cuantas{background:var(--card);border-radius:18px;padding:5px 6px;margin-bottom:8px;display:grid;grid-template-columns:clamp(38px,12vw,56px) 1fr clamp(38px,12vw,56px);align-items:center;text-align:center;line-height:1.1;font-size:14px}
+.cuantas button{min-height:50px;padding:0;background:var(--verde);color:#fff;font:800 32px/1 "Baloo 2",sans-serif;border-radius:15px}.cuantas .n{display:block;font-size:28px}
 .separa{flex:none;margin:0;background:var(--sol);color:#22280f;border-radius:16px;padding:9px 14px;font-size:17px;line-height:1.2;text-align:center}
 .alcancia{flex:none;width:100%;background:var(--card);border-radius:22px;padding:clamp(8px,1.5vh,18px) 16px;text-align:left;font-size:18px;line-height:1.2;color:var(--ink)}
 .alcancia .big{display:block;font-size:clamp(34px,min(11vw,6.4vh),60px);line-height:1.05;color:var(--gana)}.alcancia .menos{color:var(--rojo)}
@@ -141,6 +143,8 @@ habas:['Habas',svg('<path d="M8 18c14-14 40-10 48 10 4 10-6 14-12 8-8-9-18-8-26-
 aceite:['Aceite en balde',svg('<path d="M14 22C14 2 50 2 50 22" fill="none" stroke="#7d7d72" stroke-width="3"/><path d="M10 20h44l-5 38H15z" fill="#f2a900"/><path d="M36 20h18l-5 38H38z" fill="#c98500"/><rect x="8" y="17" width="48" height="8" rx="3" fill="#fff6d8" stroke="#c98500" stroke-width="2"/><path d="M29 32c6 7 7 10 7 12a7 7 0 0 1-14 0c0-2 1-5 7-12z" fill="#fff6d8"/>')],
 gas:['Gas',svg('<path d="M22 14V6h20v8" fill="none" stroke="#7d7d72" stroke-width="4"/><rect x="28" y="10" width="8" height="8" fill="#55564c"/><rect x="12" y="16" width="40" height="42" rx="13" fill="#2b6cb8"/><path d="M38 16h1c8 0 13 6 13 13v16c0 8-5 13-13 13h-1z" fill="#1b4a85"/><path d="M31 27c8 8 8 11 8 15a8 8 0 0 1-16 0c0-4 4-5 8-15z" fill="#ffcb1f"/>')],
 otro:['Otra cosa',svg('<path d="M12 22h40l4 36H8z" fill="#8c9a78"/><path d="M36 22h16l4 36H38z" fill="#66744f"/><path d="M22 28V16c0-12 20-12 20 0v12" fill="none" stroke="#3f4a2d" stroke-width="4" stroke-linecap="round"/>')]};
+// Se compran por bolsa: se anota el precio de una y cuántas fueron.
+const BOLSA=['manidulce','manisalado','habas'],bolsas=n=>n+(n===1?' bolsa':' bolsas');
 const BILLETE='<svg viewBox="0 0 92 64" aria-hidden="true"><rect x="12" y="4" width="76" height="40" rx="5" fill="#9fd6a8"/><rect x="4" y="16" width="76" height="42" rx="5" fill="#e6f7df"/><rect x="10" y="22" width="64" height="30" rx="3" fill="none" stroke="#17703a" stroke-width="2.5"/><circle cx="42" cy="37" r="10" fill="#17703a"/><circle cx="78" cy="50" r="12" fill="#ffcb1f" stroke="#b88700" stroke-width="2.5"/></svg>';
 const CANASTA='<svg viewBox="0 0 92 64" aria-hidden="true"><path d="M22 34C20 14 34 4 38 6c-4 8-4 18 0 28z" fill="#4c9a2a"/><circle cx="50" cy="24" r="13" fill="#b87a35"/><path d="M58 34c2-12 10-18 20-20-1 8-4 16-10 22z" fill="#d9642b"/><path d="M8 32h76l-9 28H17z" fill="#7a4a1c"/><path d="M12 41h68M15 50h62" stroke="#c98b4a" stroke-width="3"/></svg>';
 const FL=d=>`<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="${d<0?'M15 4l-8 8 8 8':'M9 4l8 8-8 8'}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -175,9 +179,9 @@ function pide(y){
 const listo=y=>años[y]&&años[y].okv&&años[y].okc&&años[y].okh;
 const totV=v=>v?num(v.efectivo)+num(v.yape):0;
 function cuenta(y,pre){
-  const A=años[y]||{v:{},c:{}},r={entro:0,yape:0,gasto:0,dias:0,por:{},fechas:{}};
+  const A=años[y]||{v:{},c:{}},r={entro:0,yape:0,gasto:0,dias:0,por:{},bol:{},fechas:{}};
   for(const v of Object.values(A.v))if(String(v.fecha).startsWith(pre)){const t=totV(v);r.entro+=t;r.yape+=num(v.yape);if(t)r.dias++;(r.fechas[v.fecha]??={v:0,c:0}).v+=t}
-  for(const c of Object.values(A.c))if(String(c.fecha).startsWith(pre)){const m=num(c.monto),k=COSAS[c.insumo]?c.insumo:'otro';r.gasto+=m;r.por[k]=(r.por[k]||0)+m;(r.fechas[c.fecha]??={v:0,c:0}).c+=m}
+  for(const c of Object.values(A.c))if(String(c.fecha).startsWith(pre)){const m=num(c.monto),k=COSAS[c.insumo]?c.insumo:'otro';r.gasto+=m;r.por[k]=(r.por[k]||0)+m;if(num(c.cantidad))r.bol[k]=(r.bol[k]||0)+num(c.cantidad);(r.fechas[c.fecha]??={v:0,c:0}).c+=m}
   r.queda=r.entro-r.gasto;return r}
 
 // Dinero total desde el inicio: lo vendido, menos compras, casa y ahorro, más los conteos.
@@ -205,9 +209,9 @@ const resumen=(r,ahora,lv)=>{const v=redondo(r.entro),g=redondo(r.gasto),q=v-g,m
 const LISTAS={
   dia(){const f=dia(),A=años[+f.slice(0,4)]||{v:{},c:{}},v=null;
     return{t:f===hoy()?'Compras de hoy':fechaL(f),s:'Para corregir algo, tócalo.',f:[...(v?[`<button class="fila" id="e-venta"><span>Venta<small>Efectivo ${plata(num(v.efectivo))}<br>Yape ${plata(num(v.yape))}</small></span><span class="n gana">${plata(totV(v))}</span></button>`]:[]),
-      ...Object.entries(A.c).filter(([,c])=>c.fecha===f).sort((a,b)=>num(a[1].creado)-num(b[1].creado)).map(([id,c])=>{const k=COSAS[c.insumo]||COSAS.otro;return`<button class="fila" data-c="${esc(id)}">${k[1]}<span><span class="dosl">${esc(c.nota||k[0])}</span></span><span class="n">${plata(num(c.monto))}</span></button>`})]}},
-  gasto(){const a=S.l.de==='ano1',x=a?String(año()):mes(),L=Object.entries(cuenta(+x.slice(0,4),x).por).sort((p,q)=>q[1]-p[1]);
-    return{t:'En qué gastaste',s:a?x:cap(MES[+x.slice(5)-1])+' '+x.slice(0,4),f:L.map(([k,m])=>`<div class="fila">${COSAS[k][1]}<span>${COSAS[k][0]}<i style="width:${m/L[0][1]*100}%"></i></span><span class="n">${plata(m)}</span></div>`)}},
+      ...Object.entries(A.c).filter(([,c])=>c.fecha===f).sort((a,b)=>num(a[1].creado)-num(b[1].creado)).map(([id,c])=>{const k=COSAS[c.insumo]||COSAS.otro;return`<button class="fila" data-c="${esc(id)}">${k[1]}<span><span class="dosl">${esc(c.nota||k[0])}</span>${num(c.cantidad)?`<small>${bolsas(num(c.cantidad))} de ${plata(num(c.precio))}</small>`:''}</span><span class="n">${plata(num(c.monto))}</span></button>`})]}},
+  gasto(){const a=S.l.de==='ano1',x=a?String(año()):mes(),Q=cuenta(+x.slice(0,4),x),L=Object.entries(Q.por).sort((p,q)=>q[1]-p[1]);
+    return{t:'En qué gastaste',s:a?x:cap(MES[+x.slice(5)-1])+' '+x.slice(0,4),f:L.map(([k,m])=>`<div class="fila">${COSAS[k][1]}<span>${COSAS[k][0]}${Q.bol[k]?`<small>${bolsas(Q.bol[k])}</small>`:''}<i style="width:${m/L[0][1]*100}%"></i></span><span class="n">${plata(m)}</span></div>`)}},
   dias(){const m=mes(),q=cuenta(+m.slice(0,4),m),D=Object.entries(q.fechas).sort((a,b)=>a[0]<b[0]?1:-1);
     return{t:cap(MES[+m.slice(5)-1])+', día por día',s:`Efectivo ${plata(q.entro-q.yape)} · Yape ${plata(q.yape)}`,f:D.map(([f,d])=>{const x=aF(f);return`<button class="fila" data-d="${esc(f)}"><span>${cap(DIA[x.getDay()])} ${x.getDate()}${d.c?`<small>Gastaste ${plata(d.c)}</small>`:''}</span><span class="n gana">${plata(d.v)}</span></button>`})}},
   meses(){const y=año(),t=cuenta(y,String(y));return{t:y+', mes por mes',s:`Efectivo ${plata(t.entro-t.yape)} · Yape ${plata(t.yape)}`,f:MES.map((n,i)=>{const k=y+'-'+p2(i+1),q=cuenta(y,k);return Object.keys(q.fechas).length?`<button class="fila" data-m="${k}"><span>${cap(n)}<small>${q.queda<0?'Faltó recuperar':'Ganancia'} ${plata(Math.abs(redondo(q.queda)))}</small></span><span class="n gana">${plata(redondo(q.entro))}</span></button>`:''}).filter(Boolean)}}};
@@ -216,9 +220,9 @@ LISTAS.balance=()=>{const r=saldo(),f=(t,c,k='',x='')=>`<div class="fila"><span>
 LISTAS.movs=()=>({t:'Ahorro y casa',s:'Para corregir algo, tócalo.',v:'Todavía no hay nada anotado.',f:todos().flatMap(y=>Object.entries(años[y]?.h||{})).sort((a,b)=>num(b[1].creado)-num(a[1].creado)).map(([id,h])=>{const x=aF(h.fecha),m=num(h.monto);return`<button class="fila" data-mv="${esc(id)}" data-y0="${h.fecha.slice(0,4)}"><span>${MOV[h.tipo]||MOV.ajuste}<small>${cap(DIA[x.getDay()])} ${x.getDate()} de ${MES[x.getMonth()]}</small></span><span class="n ${h.tipo==='guarde'?'gana':''}">${m<0?'− ':''}${plata(Math.abs(m))}</span></button>`})});
 LISTAS.semana=()=>{const V=ventasDe(hoy(),90),D=[1,2,3,4,5,6,0].map(d=>{const L=V.filter(v=>aF(v[0]).getDay()===d);return[d,L.length?L.reduce((a,v)=>a+v[1],0)/L.length:0]}).filter(d=>d[1]).sort((a,b)=>b[1]-a[1]);
   return{t:'Qué día venden más',s:'Promedio de los últimos 3 meses',v:`Aparecerá cuando tengan 14 días de venta anotados. Van ${V.length}.`,f:V.length<14?[]:D.map(([d,m])=>`<div class="fila"><span>${cap(DIA[d])}<i style="width:${m/D[0][1]*100}%;background:var(--verde)"></i></span><span class="n">${plata(redondo(m))}</span></div>`)}};
-LISTAS.precios=()=>{const P={};todos().flatMap(y=>Object.values(años[y]?.c||{})).filter(c=>c.insumo!=='otro'&&COSAS[c.insumo]).sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:num(a.creado)-num(b.creado)).forEach(c=>(P[c.insumo]??=[]).push(num(c.monto)));
+LISTAS.precios=()=>{const P={};todos().flatMap(y=>Object.values(años[y]?.c||{})).filter(c=>c.insumo!=='otro'&&COSAS[c.insumo]&&(!BOLSA.includes(c.insumo)||num(c.cantidad))).sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:num(a.creado)-num(b.creado)).forEach(c=>(P[c.insumo]??=[]).push(num(c.cantidad?c.precio:c.monto)));
   const L=Object.entries(P).filter(([,m])=>m.length>1).map(([k,m])=>[k,m.at(-1),m.at(-1)-m.at(-2)]).sort((a,b)=>b[2]-a[2]);
-  return{t:'¿Qué subió?',s:'Última compra contra la anterior. Vale si compraron la misma cantidad.',v:'Aparecerá cuando compren el mismo insumo dos veces.',f:L.map(([k,m,d])=>`<div class="fila">${COSAS[k][1]}<span>${COSAS[k][0]}<small>${d>0?'Subió '+plata(d):d<0?'Bajó '+plata(-d):'Igual que antes'}</small></span><span class="n ${d>0?'menos':d<0?'gana':''}">${plata(m)}</span></div>`)}};
+  return{t:'¿Qué subió?',s:'Última compra contra la anterior. Maní y habas, por bolsa; lo demás vale si compraron la misma cantidad.',v:'Aparecerá cuando compren el mismo insumo dos veces.',f:L.map(([k,m,d])=>`<div class="fila">${COSAS[k][1]}<span>${COSAS[k][0]}<small>${d>0?'Subió '+plata(d):d<0?'Bajó '+plata(-d):'Igual que antes'}${BOLSA.includes(k)?' por bolsa':''}</small></span><span class="n ${d>0?'menos':d<0?'gana':''}">${plata(m)}</span></div>`)}};
 const ver=(q,t)=>`<button class="ver" data-l="${q}">${t}</button>`,abriendo='<p class="vacio">Abriendo tus cuentas…</p>';
 
 const V={
@@ -254,12 +258,12 @@ anota(){const e=S.e,k=COSAS[e.k]||COSAS.otro;
   return`<div class="anota crece"><div class="pone">${e.t==='v'?`<div class="que"><div><h2>¿Cuánto vendiste?</h2>${fechaL(e.f)}</div></div><div class="cajas">${caja('efectivo','Efectivo')}${caja('yape','Yape')}</div><p class="total" style="margin:0;font-size:20px;line-height:1.2">Total: <span class="n" id="total" style="font-size:27px"></span></p>`:
   e.t==='h'?`<div class="que"><div><h2>${e.k==='casa'?'¿Cuánto sacaste para la casa?':e.k==='ajuste'?'¿Cuánta plata tienen ahora?':e.k==='saque'?'¿Cuánto sacaste del ahorro?':'¿Cuánto guardaste?'}</h2>${e.k==='ajuste'?'Cuenten efectivo y Yape, sin el ahorro':fechaL(e.f)}</div></div>${/guarde|saque/.test(e.k)?`<div class="par" style="margin-bottom:8px"><button class="ver" data-k2="guarde" ${e.k==='guarde'?'style="background:var(--verde);color:#fff"':''}>Guardar</button><button class="ver" data-k2="saque" ${e.k==='saque'?'style="background:var(--verde);color:#fff"':''}>Sacar</button></div>`:''}${caja('monto','Monto')}`:
   e.t==='m'?`<div class="que"><div><h2>Meta de ahorro</h2></div></div><label class="nota">¿Para qué ahorran?<input id="nota" maxlength="30" autocomplete="off" value="${esc(e.nota)}" placeholder="Carreta nueva"></label>${caja('monto','¿Cuánto necesitan?')}`:
-  `<div class="que">${k[1]}<div><h2>${k[0]}</h2>${fechaL(e.f)}</div></div>${e.k==='otro'?`<label class="nota">¿Qué compraste?<input id="nota" maxlength="40" autocomplete="off" value="${esc(e.nota)}" placeholder="Bolsas, sal, pasaje"></label>`:''}${caja('monto','¿Cuánto costó?')}`}</div>
+  `<div class="que">${k[1]}<div><h2>${k[0]}</h2>${fechaL(e.f)}</div></div>${BOLSA.includes(e.k)?`<div class="cajas">${caja('monto','Cada bolsa')}<div class="cuantas"><button data-b="-1" id="menos" aria-label="Una bolsa menos">−</button><span role="status"><span class="n" id="cant"></span><span id="cant-t"></span></span><button data-b="1" id="mas" aria-label="Una bolsa más">+</button></div></div><p class="total" style="margin:0;font-size:20px;line-height:1.2">Total: <span class="n" id="total" style="font-size:27px"></span></p>`:''}${e.k==='otro'?`<label class="nota">¿Qué compraste?<input id="nota" maxlength="40" autocomplete="off" value="${esc(e.nota)}" placeholder="Bolsas, sal, pasaje"></label>`:''}${BOLSA.includes(e.k)?'':caja('monto','¿Cuánto costó?')}`}</div>
   <div class="pone"><div class="teclas">${[1,2,3,4,5,6,7,8,9,'.',0,'x'].map(t=>`<button data-t="${t}" ${t==='x'?'aria-label="Borrar un número"':t==='.'?'aria-label="Punto"':''}>${t==='x'?'Borrar':t}</button>`).join('')}</div><div class="botones">${e.id||e.ya?'<button class="borra" id="borrar">Quitar</button>':''}<button class="ok" id="guardar">Guardar</button></div></div></div>`}};
 
 const cts=s=>Math.round((parseFloat(s)||0)*100),txt=c=>c?String(c/100):'';
 function montos(){const e=S.e;for(const c in e.m){const b=document.querySelector(`[data-caja=${c}]`);b.setAttribute('aria-pressed',e.en===c);$('m-'+c).textContent='S/ '+(e.m[c]||'0')}
-  const t=Object.values(e.m).reduce((a,s)=>a+cts(s),0);if($('total'))$('total').textContent=plata(t);$('guardar').disabled=guardando||!(t||e.k==='ajuste'&&e.m.monto!=='')}
+  const t=Object.values(e.m).reduce((a,s)=>a+cts(s),0)*(e.cant||1);if($('cant')){$('cant').textContent=e.cant;$('cant-t').textContent=e.cant===1?'bolsa':'bolsas';$('menos').disabled=e.cant<2;$('mas').disabled=e.cant>98}if($('total'))$('total').textContent=plata(t);$('guardar').disabled=guardando||!(t||e.k==='ajuste'&&e.m.monto!=='')}
 function hojas(){const Q=LISTAS[S.l.q](),F=Q.f;if(!F.length){if(!Q.v)return ve(S.l.de);$('hojas').hidden=true;$('filas').innerHTML=`<p class="vacio">${Q.v}</p>`;return}
   const c=$('filas'),caben=()=>Math.max(1,Math.floor((c.clientHeight+8)/74));$('hojas').hidden=true;let n=caben();
   if(F.length>n){$('hojas').hidden=false;n=caben()}
@@ -291,6 +295,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
     return ve('mes',{g:cal()+n})}
   if(d.y)return ve('ano1',{a:+d.y});
   if(d.g)return ve('anota',{e:{t:'h',k:d.g,f:hoy(),nota:'',nuevo:db.collection('ahorros').doc().id,en:'monto',m:{monto:''}}});
+  if(d.b){e.cant=Math.max(1,Math.min(99,e.cant+ +d.b));return montos()}
   if(d.k2){e.k=d.k2;return pinta()}
   if(d.mv){const h=años[+d.y0]?.h[d.mv];if(!h)return;return ve('anota',{e:{t:'h',k:MOV[h.tipo]?h.tipo:'ajuste',f:h.fecha,id:d.mv,creado:h.creado,viejo:num(h.monto),nota:'',en:'monto',m:{monto:h.tipo==='ajuste'?'':txt(num(h.monto))}}})}
   if(b.id==='b-meta')return ve('anota',{e:{t:'m',f:hoy(),nota:meta?.nombre||'',id:meta?'meta':'',en:'monto',m:{monto:meta?txt(num(meta.monto)):''}}});
@@ -299,8 +304,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   if(d.m)return ve('mes1',{m:d.m});
   if(d.t!==undefined)return tecla(d.t);
   if(d.caja){e.en=d.caja;return montos()}
-  if(d.k)return ve('anota',{e:{t:'c',f:e.f,k:d.k,nota:'',nuevo:db.collection('compras').doc().id,en:'monto',m:{monto:''}}});
-  if(d.c){const c=años[+dia().slice(0,4)].c[d.c];if(!c)return;return ve('anota',{e:{t:'c',f:c.fecha,id:d.c,k:COSAS[c.insumo]?c.insumo:'otro',nota:c.nota||'',creado:c.creado,en:'monto',m:{monto:txt(num(c.monto))}}})}
+  if(d.k)return ve('anota',{e:{t:'c',f:e.f,k:d.k,nota:'',nuevo:db.collection('compras').doc().id,cant:BOLSA.includes(d.k)?1:0,en:'monto',m:{monto:''}}});
+  if(d.c){const c=años[+dia().slice(0,4)].c[d.c];if(!c)return;return ve('anota',{e:{t:'c',f:c.fecha,id:d.c,k:COSAS[c.insumo]?c.insumo:'otro',nota:c.nota||'',creado:c.creado,cant:BOLSA.includes(c.insumo)?num(c.cantidad)||1:0,en:'monto',m:{monto:txt(num(c.cantidad?c.precio:c.monto))}}})}
   if(b.id==='b-vendi'||b.id==='e-venta')return abreVenta();
   if(b.id==='b-compre')return ve('elige',{e:{f:dia()}});
   if(b.id==='volver')return /[hm]/.test(e?.t)?ve('ahorro'):S.ir==='lista'?ve(S.l.de):S.ir==='mes1'?ve('mes',{g:+mes().slice(0,4)}):S.ir==='ano1'?ve('ano'):e.t==='c'&&!e.id?ve('elige',{e:{f:e.f}}):ve('hoy');
@@ -309,7 +314,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
     if(e.t==='h'){let m=cts(e.m.monto);if(e.k==='ajuste')m-=saldo().mano-(e.id?e.viejo:0);
       const x={fecha:e.f,tipo:e.k,monto:m,creado:e.creado||Date.now()};return graba(()=>db.doc('ahorros/'+(e.id||e.nuevo)).set(x),e.k==='ajuste'?'Listo, ya coincide':'Guardado')}
     if(e.t==='m'){const x={nombre:e.nota.trim(),monto:cts(e.m.monto)};return graba(()=>db.doc('ajustes/meta').set(x),'Meta guardada')}
-    const x={fecha:e.f,insumo:e.k,monto:cts(e.m.monto),nota:e.nota.trim(),creado:e.creado||Date.now()};
+    const x={fecha:e.f,insumo:e.k,monto:cts(e.m.monto)*(e.cant||1),nota:e.nota.trim(),creado:e.creado||Date.now(),...(e.cant?{cantidad:e.cant,precio:cts(e.m.monto)}:{})};
     return graba(()=>db.doc('compras/'+(e.id||e.nuevo)).set(x),'Compra guardada')}
   if(b.id==='borrar'){if(e.t==='m'){const v={...meta},r=db.doc('ajustes/meta');return graba(()=>r.delete(),'Meta quitada',()=>graba(()=>r.set(v),'Listo, está de vuelta'))}
     const col={v:'ventas',c:'compras',h:'ahorros'}[e.t],id=e.t==='v'?e.f:e.id,A=años[+e.f.slice(0,4)],viejo={...A[e.t][id]},r=db.doc(col+'/'+id);
@@ -318,7 +323,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
 document.addEventListener('input',ev=>{if(ev.target.id==='nota')S.e.nota=ev.target.value});
 document.addEventListener('change',ev=>{if(ev.target.id!=='busca')return;const f=ev.target.value;if(!/^20\d\d-\d\d-\d\d$/.test(f))return;if(f>hoy())return toast('Esa fecha todavía no llega.');if(f<INICIO+'-01-01')return toast('Las cuentas empiezan en '+INICIO+'.');ve('hoy',{f:f===hoy()?null:f})});
 async function copia(){const y=año(),A=años[y],q=t=>'"'+String(t).replace(/^[=+@]|^-(?![\d.]+$)/,"'$&").replace(/"/g,'""')+'"',s=c=>(num(c)/100).toFixed(2);
-  const L=[...Object.values(A.v).flatMap(v=>[[v.fecha,'Venta','Efectivo',s(v.efectivo)],[v.fecha,'Venta','Yape',s(v.yape)]]),...Object.values(A.c).map(c=>[c.fecha,'Compra',c.nota||(COSAS[c.insumo]||COSAS.otro)[0],s(c.monto)]),...Object.values(A.h).map(h=>[h.fecha,'Ahorro y casa',MOV[h.tipo]||MOV.ajuste,s(h.monto)])].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+  const L=[...Object.values(A.v).flatMap(v=>[[v.fecha,'Venta','Efectivo',s(v.efectivo)],[v.fecha,'Venta','Yape',s(v.yape)]]),...Object.values(A.c).map(c=>[c.fecha,'Compra',(c.nota||(COSAS[c.insumo]||COSAS.otro)[0])+(num(c.cantidad)?` (${bolsas(num(c.cantidad))} de ${s(c.precio)})`:''),s(c.monto)]),...Object.values(A.h).map(h=>[h.fecha,'Ahorro y casa',MOV[h.tipo]||MOV.ajuste,s(h.monto)])].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
   try{await bajar.save({filename:`mis-chifles-${y}.csv`,data:'\ufeff'+[['Fecha','Tipo','Detalle','Soles'],...L].map(x=>x.map(q).join(',')).join('\r\n')})}catch{toast('No se descargó la copia.')}}
 document.addEventListener('keydown',ev=>{if(tocaCodigo){const k=ev.key==='Backspace'?'x':ev.key;if(/^[0-9]$/.test(k)||ev.key==='Backspace')tocaCodigo(k);return}if(S.ir!=='anota'||ev.target.id==='nota'||guardando)return;const t=ev.key===','?'.':ev.key==='Backspace'?'x':ev.key;if(/^[0-9.x]$/.test(t)&&ev.key!=='x')tecla(t)});
 addEventListener('resize',()=>{if(S.ir==='lista'&&db)hojas()});
